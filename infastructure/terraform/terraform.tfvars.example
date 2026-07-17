@@ -1,0 +1,6 @@
+aws_profile = "nomisma"
+aws_region  = "us-east-1"
+environment = "dev"
+
+
+redis_allowed_cidr_blocks = []

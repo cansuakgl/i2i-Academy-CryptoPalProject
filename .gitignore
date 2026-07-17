@@ -1,0 +1,56 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Java and Spring Boot
+*.class
+*.jar
+*.war
+*.ear
+target/
+build/
+out/
+.gradle/
+
+# Node.js and frontend builds
+node_modules/
+dist/
+coverage/
+.npm/
+.yarn/
+.pnpm-store/
+*.tsbuildinfo
+
+# Logs and runtime data
+*.log
+logs/
+log/
+*.pid
+*.pid.lock
+
+# IDEs and editors
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+
+# Operating systems
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Docker overrides and volumes
+docker-compose.override.yml
+docker-compose.local.yml
+postgres-data/
+redis-data/
+
+# Personal notes are untracked
+NOTES.md
