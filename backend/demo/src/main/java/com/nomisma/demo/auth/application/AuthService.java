@@ -1,6 +1,7 @@
 package com.nomisma.demo.auth.application;
 
 import com.nomisma.demo.auth.domain.AuthSession;
+import com.nomisma.demo.auth.domain.AuthenticatedUser;
 import com.nomisma.demo.auth.domain.UserAccount;
 import com.nomisma.demo.auth.domain.UserCredential;
 import com.nomisma.demo.auth.infrastructure.AuthSessionStore;
@@ -9,6 +10,7 @@ import com.nomisma.demo.auth.web.LoginRequest;
 import com.nomisma.demo.auth.web.LoginResult;
 import com.nomisma.demo.auth.web.LoginResponse;
 import com.nomisma.demo.auth.web.RegisterRequest;
+import com.nomisma.demo.auth.web.RegisterResult;
 import com.nomisma.demo.auth.web.RegisterResponse;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -48,7 +50,7 @@ public class AuthService {
 	}
 
 	@Transactional
-	public RegisterResponse register(RegisterRequest request) {
+	public RegisterResult register(RegisterRequest request) {
 		String normalizedEmail = normalizeEmail(request.email());
 		if (userAccountRepository.existsByEmail(normalizedEmail)) {
 			throw new EmailAlreadyRegisteredException("An account with that email already exists.");
@@ -65,12 +67,26 @@ public class AuthService {
 			startingBalance
 		);
 
-		return new RegisterResponse(
+		AuthenticatedUser authenticatedUser = new AuthenticatedUser(
 			userId,
 			normalizedEmail,
 			request.displayName().trim(),
-			startingBalance,
-			"USD"
+			DEFAULT_ROLES
+		);
+
+		AuthSession session = createSession(authenticatedUser);
+
+		return new RegisterResult(
+			session.sessionId(),
+			new RegisterResponse(
+				userId,
+				normalizedEmail,
+				request.displayName().trim(),
+				authenticatedUser,
+				session.expiresAt(),
+				startingBalance,
+				"USD"
+			)
 		);
 	}
 
@@ -83,31 +99,20 @@ public class AuthService {
 			throw new AuthenticationException("Invalid email or password.");
 		}
 
-		Instant createdAt = Instant.now();
-		Instant expiresAt = createdAt.plus(authProperties.sessionTtl());
-		String sessionToken = sessionTokenGenerator.generate();
-		AuthSession session = new AuthSession(
-			sessionToken,
+		AuthenticatedUser authenticatedUser = new AuthenticatedUser(
 			credential.userId(),
 			credential.email(),
 			credential.displayName(),
-			DEFAULT_ROLES,
-			createdAt,
-			expiresAt
+			DEFAULT_ROLES
 		);
 
-		authSessionStore.save(session);
+		AuthSession session = createSession(authenticatedUser);
 
 		return new LoginResult(
-			sessionToken,
+			session.sessionId(),
 			new LoginResponse(
-				new com.nomisma.demo.auth.domain.AuthenticatedUser(
-					credential.userId(),
-					credential.email(),
-					credential.displayName(),
-					DEFAULT_ROLES
-				),
-				expiresAt
+				authenticatedUser,
+				session.expiresAt()
 			)
 		);
 	}
@@ -119,5 +124,23 @@ public class AuthService {
 
 	private String normalizeEmail(String email) {
 		return email.trim().toLowerCase(Locale.ROOT);
+	}
+
+	private AuthSession createSession(AuthenticatedUser authenticatedUser) {
+		Instant createdAt = Instant.now();
+		Instant expiresAt = createdAt.plus(authProperties.sessionTtl());
+		String sessionToken = sessionTokenGenerator.generate();
+		AuthSession session = new AuthSession(
+			sessionToken,
+			authenticatedUser.userId(),
+			authenticatedUser.email(),
+			authenticatedUser.displayName(),
+			authenticatedUser.roles(),
+			createdAt,
+			expiresAt
+		);
+
+		authSessionStore.save(session);
+		return session;
 	}
 }

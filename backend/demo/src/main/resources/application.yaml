@@ -1,6 +1,8 @@
 spring:
   application:
     name: demo
+  config:
+    import: optional:classpath:llm-prompts.yaml
   datasource:
   # TODO: (For humans) these should be changed later probably
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nomisma}
@@ -20,7 +22,54 @@ spring:
 nomisma:
   redis:
     assets-hash-key: ${NOMISMA_REDIS_ASSETS_HASH_KEY:assets:latest}
+  market-data:
+    refresh-interval-ms: ${NOMISMA_MARKET_DATA_REFRESH_INTERVAL_MS:15000}
+    coin-gecko:
+      base-url: ${NOMISMA_COIN_GECKO_BASE_URL:https://api.coingecko.com/api/v3}
+      api-key: ${COIN_GECKO_API_KEY:}
+      asset-ids-by-symbol:
+        BTC: bitcoin
+        ETH: ethereum
+        USDT: tether
+        BNB: binancecoin
+        USDC: usd-coin
+        XRP: ripple
+        SOL: solana
+        TRX: tron
+        DOGE: dogecoin
+        ADA: cardano
+        HYPE: hyperliquid
+        LEO: leo-token
+        BCH: bitcoin-cash
+        LINK: chainlink
+        XLM: stellar
+        SUI: sui
+        HBAR: hedera-hashgraph
+        LTC: litecoin
+        AVAX: avalanche-2
+        TON: toncoin
+        SHIB: shiba-inu
+        UNI: uniswap
+        DOT: polkadot
+        XMR: monero
+        PEPE: pepe
+        APT: aptos
+        NEAR: near
+        TAO: bittensor
+        ONDO: ondo-finance
+        ETC: ethereum-classic
   auth:
     session-cookie-name: ${NOMISMA_AUTH_SESSION_COOKIE_NAME:nomisma_session}
     session-ttl: ${NOMISMA_AUTH_SESSION_TTL:P7D}
     secure-cookie: ${NOMISMA_AUTH_SECURE_COOKIE:false}
+  trading:
+    quote-ttl: ${NOMISMA_TRADING_QUOTE_TTL:PT15S}
+    quote-key-prefix: ${NOMISMA_TRADING_QUOTE_KEY_PREFIX:trade:quote:}
+
+llm:
+  model: ${LLM_MODEL:gemini-2.5-flash}
+  api-key: ${LLM_API_KEY:}
+  base-url: ${LLM_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
+  history-limit: ${LLM_HISTORY_LIMIT:12}
+  recent-trade-limit: ${LLM_RECENT_TRADE_LIMIT:5}
+  recent-trend-limit: ${LLM_RECENT_TREND_LIMIT:5}

@@ -60,13 +60,16 @@ class AuthServiceTests {
 	void registerCreatesUserWithRandomizedUsdBalance() {
 		when(userAccountRepository.existsByEmail("user@example.com")).thenReturn(false);
 		when(startingBalanceGenerator.generate()).thenReturn(new BigDecimal("2488.42"));
+		when(sessionTokenGenerator.generate()).thenReturn("generated-session-token");
 
 		var response = authService.register(new RegisterRequest("user@example.com", "password123", "Satoshi"));
 
-		assertThat(response.email()).isEqualTo("user@example.com");
-		assertThat(response.displayName()).isEqualTo("Satoshi");
-		assertThat(response.startingBalance()).isEqualByComparingTo("2488.42");
-		assertThat(response.balanceAssetSymbol()).isEqualTo("USD");
+		assertThat(response.sessionToken()).isEqualTo("generated-session-token");
+		assertThat(response.response().email()).isEqualTo("user@example.com");
+		assertThat(response.response().displayName()).isEqualTo("Satoshi");
+		assertThat(response.response().startingBalance()).isEqualByComparingTo("2488.42");
+		assertThat(response.response().balanceAssetSymbol()).isEqualTo("USD");
+		assertThat(response.response().user().email()).isEqualTo("user@example.com");
 		verify(userAccountRepository).createUser(
 			any(UUID.class),
 			eq("user@example.com"),
@@ -74,6 +77,7 @@ class AuthServiceTests {
 			any(String.class),
 			eq(new BigDecimal("2488.42"))
 		);
+		verify(authSessionStore).save(any());
 	}
 
 	@Test

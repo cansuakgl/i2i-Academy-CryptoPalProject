@@ -30,8 +30,9 @@ class RedisAssetCacheServiceTests {
 	private RedisAssetCacheService assetCacheService;
 
 	@BeforeEach
+	@SuppressWarnings("unchecked")
 	void setUp() {
-		when(redisTemplate.opsForHash()).thenReturn(hashOperations);
+		when(redisTemplate.opsForHash()).thenReturn((HashOperations<String, Object, Object>) (HashOperations<?, ?, ?>) hashOperations);
 		assetCacheService = new RedisAssetCacheService(redisTemplate, OBJECT_MAPPER, "assets:latest");
 	}
 

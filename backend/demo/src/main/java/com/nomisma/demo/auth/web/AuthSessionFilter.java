@@ -37,6 +37,9 @@ public class AuthSessionFilter extends OncePerRequestFilter {
 			|| path.equals("/error")
 			|| path.equals("/api/auth/register")
 			|| path.equals("/api/auth/login")
+			|| path.equals("/api/assets/latest")
+			|| path.startsWith("/api/assets/latest/")
+			|| path.startsWith("/api/assets/trends/")
 			|| HttpMethod.OPTIONS.matches(request.getMethod());
 	}
 

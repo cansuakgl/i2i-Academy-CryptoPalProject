@@ -4,6 +4,12 @@ services:
       context: ..
       dockerfile: docker/postgres/Dockerfile
     container_name: nomisma-postgres
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_cron
+      - -c
+      - cron.database_name=nomisma
     environment:
       POSTGRES_DB: nomisma
       POSTGRES_USER: nomisma
@@ -50,6 +56,10 @@ services:
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       SPRING_FLYWAY_ENABLED: true
+      NOMISMA_COIN_GECKO_BASE_URL: ${NOMISMA_COIN_GECKO_BASE_URL:-https://api.coingecko.com/api/v3}
+      COIN_GECKO_API_KEY: ${COIN_GECKO_API_KEY}
+      LLM_API_KEY: ${LLM_API_KEY}
+      LLM_MODEL: ${LLM_MODEL:-gemini-2.5-flash}
     ports:
       - "8080:8080"
 

@@ -44,6 +44,10 @@ public class AuthSessionStore {
 		return Optional.of(deserialize(serializedSession));
 	}
 
+	public void deleteBySessionId(String sessionId) {
+		redisTemplate.delete(sessionKey(sessionId));
+	}
+
 	private String serialize(AuthSession session) {
 		try {
 			return objectMapper.writeValueAsString(session);
