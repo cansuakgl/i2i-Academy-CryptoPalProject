@@ -52,5 +52,10 @@ docker-compose.local.yml
 postgres-data/
 redis-data/
 
-# Personal notes are untracked
+cookies.txt
+tmp-ssm-*.json
+infastructure/terraform/.terraform/
+infastructure/terraform/terraform.tfvars
+infastructure/terraform/terraform.tfstate
+infastructure/terraform/terraform.tfstate.*
 NOTES.md
