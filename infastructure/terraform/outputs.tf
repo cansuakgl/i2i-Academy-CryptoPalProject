@@ -18,9 +18,19 @@ output "app_security_group_id" {
   value       = aws_security_group.app.id
 }
 
+output "alb_security_group_id" {
+  description = "Security group attached to the backend public ALB."
+  value       = aws_security_group.alb.id
+}
+
 output "redis_security_group_id" {
   description = "Security group protecting the Redis cluster."
   value       = aws_security_group.redis.id
+}
+
+output "database_security_group_id" {
+  description = "Security group protecting the PostgreSQL database."
+  value       = aws_security_group.database.id
 }
 
 output "redis_primary_endpoint" {
@@ -33,7 +43,62 @@ output "redis_port" {
   value       = aws_elasticache_replication_group.redis.port
 }
 
-output "redis_auth_token_ssm_parameter" {
-  description = "SSM parameter name that stores the Redis auth token."
-  value       = aws_ssm_parameter.redis_auth_token.name
+output "redis_auth_token_secret_arn" {
+  description = "Secrets Manager ARN storing the Redis auth token."
+  value       = aws_secretsmanager_secret.redis_auth_token.arn
+}
+
+output "database_endpoint" {
+  description = "RDS PostgreSQL endpoint."
+  value       = aws_db_instance.postgres.address
+}
+
+output "database_port" {
+  description = "RDS PostgreSQL port."
+  value       = aws_db_instance.postgres.port
+}
+
+output "database_credentials_secret_arn" {
+  description = "Secrets Manager ARN storing the PostgreSQL credentials."
+  value       = aws_secretsmanager_secret.database_credentials.arn
+}
+
+output "backend_alb_dns_name" {
+  description = "Public DNS name of the backend application load balancer."
+  value       = aws_lb.backend.dns_name
+}
+
+output "backend_instance_id" {
+  description = "Private backend EC2 instance ID."
+  value       = aws_instance.backend.id
+}
+
+output "backend_ecr_repository_url" {
+  description = "ECR repository URL for backend image pushes."
+  value       = aws_ecr_repository.backend.repository_url
+}
+
+output "frontend_bucket_name" {
+  description = "S3 bucket that stores the built frontend assets."
+  value       = aws_s3_bucket.frontend.bucket
+}
+
+output "frontend_cloudfront_distribution_id" {
+  description = "CloudFront distribution ID serving the frontend."
+  value       = aws_cloudfront_distribution.frontend.id
+}
+
+output "frontend_cloudfront_domain_name" {
+  description = "Public CloudFront domain name for the frontend."
+  value       = aws_cloudfront_distribution.frontend.domain_name
+}
+
+output "llm_api_key_secret_arn" {
+  description = "Secrets Manager ARN storing the LLM API key."
+  value       = aws_secretsmanager_secret.llm_api_key.arn
+}
+
+output "coin_gecko_api_key_secret_arn" {
+  description = "Secrets Manager ARN storing the CoinGecko API key."
+  value       = aws_secretsmanager_secret.coin_gecko_api_key.arn
 }

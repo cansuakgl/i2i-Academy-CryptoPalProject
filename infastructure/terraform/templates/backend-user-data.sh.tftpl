@@ -1,0 +1,44 @@
+#!/bin/bash
+set -euxo pipefail
+
+dnf update -y
+dnf install -y docker jq awscli
+systemctl enable docker
+systemctl start docker
+usermod -aG docker ec2-user
+
+mkdir -p /opt/nomisma
+
+REDIS_AUTH_TOKEN=$(aws secretsmanager get-secret-value --secret-id "${redis_auth_secret_id}" --region "${aws_region}" --query SecretString --output text)
+DB_SECRET=$(aws secretsmanager get-secret-value --secret-id "${db_credentials_secret_id}" --region "${aws_region}" --query SecretString --output text)
+LLM_API_KEY=$(aws secretsmanager get-secret-value --secret-id "${llm_api_key_secret_id}" --region "${aws_region}" --query SecretString --output text)
+COIN_GECKO_API_KEY=$(aws secretsmanager get-secret-value --secret-id "${coin_gecko_api_key_secret_id}" --region "${aws_region}" --query SecretString --output text)
+
+DB_USERNAME=$(echo "$DB_SECRET" | jq -r '.username')
+DB_PASSWORD=$(echo "$DB_SECRET" | jq -r '.password')
+DB_NAME=$(echo "$DB_SECRET" | jq -r '.db_name')
+
+aws ecr get-login-password --region "${aws_region}" | docker login --username AWS --password-stdin "${ecr_registry}"
+docker pull "${ecr_repository_url}:${backend_image_tag}"
+
+cat >/opt/nomisma/backend.env <<EOF
+SPRING_DATASOURCE_URL=jdbc:postgresql://${db_host}:${db_port}/$${DB_NAME}
+SPRING_DATASOURCE_USERNAME=$${DB_USERNAME}
+SPRING_DATASOURCE_PASSWORD=$${DB_PASSWORD}
+SPRING_DATA_REDIS_HOST=${redis_host}
+SPRING_DATA_REDIS_PORT=${redis_port}
+SPRING_DATA_REDIS_PASSWORD=$${REDIS_AUTH_TOKEN}
+SPRING_DATA_REDIS_SSL_ENABLED=true
+COIN_GECKO_API_KEY=$${COIN_GECKO_API_KEY}
+LLM_API_KEY=$${LLM_API_KEY}
+LLM_MODEL=${llm_model}
+LLM_HISTORY_LIMIT=${llm_history_limit}
+EOF
+
+docker rm -f "${backend_container_name}" || true
+docker run -d \
+  --name "${backend_container_name}" \
+  --restart unless-stopped \
+  --env-file /opt/nomisma/backend.env \
+  -p ${backend_host_port}:${backend_app_port} \
+  "${ecr_repository_url}:${backend_image_tag}"

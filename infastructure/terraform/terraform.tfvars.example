@@ -4,3 +4,5 @@ environment = "dev"
 
 
 redis_allowed_cidr_blocks = []
+coin_gecko_api_key = "replace-me"
+llm_api_key        = "replace-me"

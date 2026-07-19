@@ -47,6 +47,25 @@ resource "aws_subnet" "private" {
   }
 }
 
+resource "aws_eip" "nat" {
+  domain = "vpc"
+
+  tags = {
+    Name = "${local.name_prefix}-nat-eip"
+  }
+}
+
+resource "aws_nat_gateway" "main" {
+  allocation_id = aws_eip.nat.id
+  subnet_id     = values(aws_subnet.public)[0].id
+
+  depends_on = [aws_internet_gateway.main]
+
+  tags = {
+    Name = "${local.name_prefix}-nat"
+  }
+}
+
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
 
@@ -62,6 +81,11 @@ resource "aws_route_table" "public" {
 
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.main.id
+
+  route {
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.main.id
+  }
 
   tags = {
     Name = "${local.name_prefix}-private-rt"
@@ -84,7 +108,7 @@ resource "aws_route_table_association" "private" {
 
 resource "aws_security_group" "app" {
   name        = "${local.name_prefix}-app-sg"
-  description = "Attach this to EC2 instances or services that should reach Redis."
+  description = "Attach this to backend EC2 instances."
   vpc_id      = aws_vpc.main.id
 
   egress {
@@ -97,6 +121,39 @@ resource "aws_security_group" "app" {
   tags = {
     Name = "${local.name_prefix}-app-sg"
   }
+}
+
+resource "aws_security_group" "alb" {
+  name        = "${local.name_prefix}-alb-sg"
+  description = "Public access to the backend application load balancer."
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "${local.name_prefix}-alb-sg"
+  }
+}
+
+resource "aws_vpc_security_group_ingress_rule" "app_from_alb" {
+  security_group_id            = aws_security_group.app.id
+  referenced_security_group_id = aws_security_group.alb.id
+  from_port                    = var.backend_app_port
+  to_port                      = var.backend_app_port
+  ip_protocol                  = "tcp"
+}
+
+resource "aws_vpc_security_group_egress_rule" "alb_to_app" {
+  security_group_id            = aws_security_group.alb.id
+  referenced_security_group_id = aws_security_group.app.id
+  from_port                    = var.backend_app_port
+  to_port                      = var.backend_app_port
+  ip_protocol                  = "tcp"
 }
 
 resource "aws_security_group" "redis" {
@@ -131,5 +188,29 @@ resource "aws_security_group" "redis" {
 
   tags = {
     Name = "${local.name_prefix}-redis-sg"
+  }
+}
+
+resource "aws_security_group" "database" {
+  name        = "${local.name_prefix}-db-sg"
+  description = "Controls access to PostgreSQL."
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    from_port       = var.postgres_port
+    to_port         = var.postgres_port
+    protocol        = "tcp"
+    security_groups = [aws_security_group.app.id]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "${local.name_prefix}-db-sg"
   }
 }

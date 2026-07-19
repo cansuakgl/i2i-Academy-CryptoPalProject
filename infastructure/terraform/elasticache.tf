@@ -1,19 +1,3 @@
-resource "random_password" "redis_auth_token" {
-  length  = 32
-  special = false
-}
-
-resource "aws_ssm_parameter" "redis_auth_token" {
-  name        = "/${var.environment}/nomisma/redis/auth-token"
-  description = "Redis auth token for the Nomisma ElastiCache replication group."
-  type        = "SecureString"
-  value       = random_password.redis_auth_token.result
-
-  tags = {
-    Name = "${local.name_prefix}-redis-auth-token"
-  }
-}
-
 resource "aws_elasticache_subnet_group" "redis" {
   name       = "${local.name_prefix}-redis-subnets"
   subnet_ids = [for subnet in aws_subnet.private : subnet.id]
