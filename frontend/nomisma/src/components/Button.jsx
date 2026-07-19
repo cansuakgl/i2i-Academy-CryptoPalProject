@@ -1,6 +1,6 @@
-function Button({ children, variant = 'primary', type = 'button', ...props }) {
+function Button({ children, size = 'md', variant = 'primary', type = 'button', ...props }) {
   return (
-    <button className={`button button--${variant}`} type={type} {...props}>
+    <button className={`button button--${variant} button--${size}`} type={type} {...props}>
       {children}
     </button>
   )
